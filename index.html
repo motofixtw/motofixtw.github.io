@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>機車記帳本</title>
+<title>Moto手札</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
@@ -160,7 +160,7 @@ body.kb .sheet{padding-bottom:80px}body.kb main{padding-bottom:80px}
 </head>
 <body>
 <header class="top">
-  <h1>機車記帳本</h1>
+  <h1>Moto手札</h1>
   <button class="carbtn" id="carBtn" aria-label="切換車輛"><span id="carName">尚未建立車輛</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg></button>
 </header>
 <main id="view"><div class="empty">載入中…</div></main>
@@ -608,7 +608,7 @@ function expText(){return JSON.stringify({app:'機車記帳本',v:1,exported:new
 let DL=null;
 function doExport(){const s=expText();
   openSheet('匯出備份','<div class="card"><p class="note" style="font-size:14px;margin:0 0 10px">'+S.d.cars.length+' 台車、'+S.d.records.length+' 筆紀錄。存成檔案，或複製下面整段文字貼到記事本保存。</p>'+'<button class="btn pri" data-act="dlExp">下載檔案</button><button class="btn ghost" data-act="copyExp">複製文字</button><textarea class="io" id="expTa" readonly style="margin-top:10px">'+esc(s)+'</textarea></div>')}
-async function dlExport(){const fn='機車記帳本-'+today()+'.json';
+async function dlExport(){const fn='Moto手札-'+today()+'.json';
   try{if(DL){await DL.save({filename:fn,data:expText()});toast('已送出下載');return}
     const b=new Blob([expText()],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('已送出下載')}
   catch(e){toast('下載沒有成功，請改用複製')}}

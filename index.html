@@ -657,7 +657,7 @@ const kbMove=d=>{const f=fields(),i=f.indexOf(document.activeElement);const n=f[
 $('#kbPrev').addEventListener('click',()=>kbMove(-1));$('#kbNext').addEventListener('click',()=>kbMove(1));
 KB.addEventListener('touchend',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;e.preventDefault();b.id==='kbDone'?document.activeElement.blur():kbMove(b.id==='kbNext'?1:-1)});
 $('#kbDone').addEventListener('click',()=>document.activeElement&&document.activeElement.blur());
-window.addEventListener('error',ev=>{S.err='頁面發生錯誤：'+esc(ev.message||'未知')+'（請截圖給我）';try{render()}catch(_){$('#view').innerHTML='<div class="banner bad">'+S.err+'</div>'}});
+window.addEventListener('error',ev=>{const m=ev.message||'';if(!ev.filename||/^Script error\.?$/i.test(m)||!ev.filename.startsWith(location.origin)){console.warn('ignored external error',m,ev.filename);return}S.err='頁面發生錯誤：'+esc(ev.message||'未知')+'（請截圖給我）';try{render()}catch(_){$('#view').innerHTML='<div class="banner bad">'+S.err+'</div>'}});
 render();
 initStore().then(()=>fetchPrices()).catch(e=>{S.ready=true;S.err='初始化失敗：'+esc(e&&e.message||e);render()});
 (async()=>{try{if(window.claude&&claude.use)DL=await claude.use('downloads')}catch(e){DL=null}})();

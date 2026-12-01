@@ -411,11 +411,34 @@ function listBody(list,segs){
   const rh=rowHtml(segs);
   return Object.keys(g).map(k=>'<div class="mhead"><span>'+k.slice(0,4)+' 年 '+Number(k.slice(5))+' 月</span><span class="num">'+money(g[k].reduce((s,r)=>s+(r.amount||0),0))+'</span></div><div class="card" style="padding:4px 14px">'+g[k].map(rh).join('')+'</div>').join('')}
 
+function yearReport(c,y){
+  const all=recs(c.id),yr=all.filter(r=>r.date.startsWith(y)),tot=a=>a.reduce((s,r)=>s+(r.amount||0),0),T=tot(yr);
+  const py=String(Number(y)-1),PT=tot(all.filter(r=>r.date.startsWith(py)));
+  const nowY=today().slice(0,4),months=y<nowY?12:y===nowY?Number(today().slice(5,7)):12;
+  const mt={};for(const r of yr)mt[r.date.slice(5,7)]=(mt[r.date.slice(5,7)]||0)+(r.amount||0);
+  const top=Object.entries(mt).sort((a,b)=>b[1]-a[1])[0];
+  const od=yr.filter(r=>r.odo!=null).map(r=>r.odo),km=od.length>1?Math.max(...od)-Math.min(...od):0;
+  const fy=yr.filter(r=>r.type==='fuel'),L=fy.reduce((s,r)=>s+(r.liters||0),0),FA=fy.filter(r=>r.liters>0).reduce((s,r)=>s+(r.amount||0),0),FL=fy.filter(r=>r.liters>0).reduce((s,r)=>s+r.liters,0);
+  const fs=fuelSummary(fuelSegs(c.id).filter(x=>x.date.startsWith(y)));
+  const big=yr.slice().sort((a,b)=>(b.amount||0)-(a.amount||0))[0];
+  const rows=[['總支出',money(T)],['月平均',money(T/months)]];
+  if(PT>0)rows.push(['比去年',(T>=PT?'多 ':'少 ')+money(Math.abs(T-PT))+'（'+(T>=PT?'+':'-')+Math.abs((T-PT)/PT*100).toFixed(0)+'%）']);
+  if(top)rows.push(['最花錢的月份',Number(top[0])+' 月 · '+money(top[1])]);
+  if(km>0)rows.push(['記錄里程',fmt(km)+' km'],['每公里總花費','$'+fmt(T/km,2)]);
+  if(fy.length)rows.push(['加油',fy.length+' 次 · '+fmt(L,1)+' L']);
+  if(FL>0)rows.push(['平均油價','$'+fmt(FA/FL,1)+' /L']);
+  if(fs)rows.push(['平均油耗',fmt(fs.avg,1)+' km/L'],['最佳／最差',fmt(fs.best,1)+' ／ '+fmt(fs.worst,1)+' km/L'],['每公里油錢','$'+fmt(fs.cpk,2)]);
+  if(big&&(big.amount||0)>0)rows.push(['最貴的一筆',(big.title||TYPE[big.type])+' · '+money(big.amount)]);
+  return{rows,n:yr.length}}
+function openReport(c){const y=S.year,R=yearReport(c,y);
+  const txt=c.name+' '+y+' 年度報告\n'+R.rows.map(r=>r[0]+'：'+r[1]).join('\n')+'\n（Moto手札）';
+  window.__rep=txt;
+  openSheet(y+' 年度報告',R.n?'<div class="card hero"><div class="lbl">'+esc(c.name)+' · '+y+' 年度報告</div><div style="margin-top:8px">'+R.rows.map(r=>'<div style="display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid rgba(255,255,255,.22)"><span>'+esc(r[0])+'</span><b class="num" style="text-align:right">'+esc(r[1])+'</b></div>').join('')+'</div></div><div class="note">可以直接截圖分享，或按下方複製文字。</div><button class="btn pri" data-act="repCopy" style="margin-bottom:6px">複製文字</button>':'<div class="card"><div class="empty">'+y+' 年還沒有紀錄。</div></div>',{})}
 function vStats(c){
   const all=recs(c.id);const ys=[...new Set(all.map(r=>r.date.slice(0,4)))].concat(today().slice(0,4));const years=[...new Set(ys)].sort().reverse();
   if(!S.year||!years.includes(S.year))S.year=years[0];
   const yr=all.filter(r=>r.date.startsWith(S.year));const tot=a=>a.reduce((s,r)=>s+(r.amount||0),0);const T=tot(yr);
-  let h='<div class="yearsel">'+years.map(y=>'<button class="pill'+(y===S.year?' on':'')+'" data-act="year" data-k="'+y+'">'+y+'</button>').join('')+'</div>';
+  let h='<div class="yearsel">'+years.map(y=>'<button class="pill'+(y===S.year?' on':'')+'" data-act="year" data-k="'+y+'">'+y+'</button>').join('')+'<button class="pill" data-act="report" style="margin-left:auto">年度報告</button></div>';
   h+='<div class="card hero"><div class="lbl">'+S.year+' 年總支出</div><div class="big num">'+(yr.length?money(T):'---')+'</div><div class="foot">'+['fuel','maint','fee'].map(t=>'<span>'+TYPE[t]+' <b class="num">'+money(tot(yr.filter(r=>r.type===t)))+'</b></span>').join('')+'</div></div>';
   h+='<div class="card"><h2>每月支出</h2>'+(yr.length?'<div class="legend">'+['fuel','maint','fee'].map(t=>'<span><i class="dot" style="background:'+TCOL[t]+'"></i>'+TYPE[t]+'</span>').join('')+'</div><div class="fig" id="figM" role="img" aria-label="每月支出長條圖"><svg></svg><div class="tip"></div></div>':'<div class="empty">無任何資料</div>')+'</div>';
   const rows=[['fuel','加油']].concat([['maint','保養維修']],CATS.map(k=>['cat:'+k,'費用 · '+k]));
@@ -616,6 +639,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');
   case'allMaint':S.showAllMaint=!S.showAllMaint;render();break;
   case'odo':openSheet('目前里程','<div class="card"><label class="fld"><span>儀表上的總里程（km）</span><input id="f_set" type="number" inputmode="numeric" min="0" value="'+curOdo(c)+'"></label><div class="note">平常不用改：每次記帳填的里程會自動更新這裡。只有好一陣子沒記帳、想看保養還剩多少時才需要。</div><div class="err" id="f_err"></div></div><button class="btn pri" data-act="sheetSave">儲存</button>',{onSave:()=>{const v=num($('#f_set').value);if(v==null||v<0){$('#f_err').textContent='請填正確的里程';return}c.odoSet={odo:v,date:today()};save();closeSheet();render()}});break;
   case'due':{const k=t.dataset.k,n=k==='ins'?'強制險到期日':'排氣定檢日期';openSheet(n,'<div class="card"><label class="fld"><span>日期</span><input id="f_set" type="date" value="'+esc(c.due[k]||'')+'"></label><div class="note">'+(k==='chk'?'燃油機車出廠滿 5 年起，每年要做一次排氣定檢，在行照原發照月份前後 1 個月內，到環保局認可的定檢站受檢。沒收到通知也要驗，逾期罰 500 元；電動機車不用驗。來源：環境部公告。':'到期日看保險卡或保單。')+'</div></div><button class="btn pri" data-act="sheetSave">儲存</button><button class="btn ghost" data-act="dueClear" data-k="'+k+'">清除</button>',{onSave:()=>{c.due[k]=$('#f_set').value||'';save();closeSheet();render()}});break}
+  case'report':openReport(c);break;
+  case'repCopy':{const t0=window.__rep||'';const ok=()=>toast('已複製');const fb=()=>{const a=document.createElement('textarea');a.value=t0;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();try{document.execCommand('copy');ok()}catch(e){toast('複製失敗，請改用截圖')}a.remove()};try{navigator.clipboard.writeText(t0).then(ok,fb)}catch(e){fb()}break}
   case'dueAdd':dueSheet();break;
   case'dueItem':{const x=(c.dues||[]).find(y=>y.id===t.dataset.id);if(x)dueSheet(x);break}
   case'duePreset':{$('#f_dn').value=t.dataset.n;SHDIRTY=true;break}

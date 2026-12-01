@@ -463,6 +463,7 @@ function vSet(c){
   let h='';const U=uiGet(),pl=(act,cur,opts)=>'<div class="pills" style="margin-bottom:10px">'+opts.map(([v,n])=>'<button class="pill'+(cur===v?' on':'')+'" data-act="'+act+'" data-v="'+v+'" aria-pressed="'+(cur===v)+'">'+n+'</button>').join('')+'</div>';
   h+='<div class="card"><h2>顯示</h2><div class="fld"><span>外觀</span></div>'+pl('uiTheme',U.theme||'auto',[['auto','跟隨系統'],['light','淺色'],['dark','深色']])+
    '<div class="fld"><span>文字大小</span></div>'+pl('uiFs',U.fs||'m',[['s','小'],['m','標準'],['l','大'],['xl','特大']])+'<div class="note" style="margin:0">只存在這支手機，不影響記帳資料。</div></div>';
+  h+='<div class="card"><h2>許願與建議</h2><div class="note" style="margin:0 0 10px">想要什麼功能、哪裡不好用，都歡迎告訴我。回報時附上下面的代碼，我比較好對應。這組代碼不含任何個人資料。</div><div class="fld"><span>我的代碼</span></div><div style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><b style="font:700 calc(20px*var(--fs)) JetBrains Mono,ui-monospace,monospace">'+myCode()+'</b><button class="btn" data-act="copyCode" style="flex:none;width:auto;padding:8px 16px">複製</button></div>'+(FORM_URL?'<a class="btn pri" href="'+FORM_URL+'" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">許願／建議</a>':'')+'</div>';
   h+='<div class="card"><h2>車輛</h2>'+(S.d.cars.length?S.d.cars.map(x=>'<div class="setrow"><span class="mid"><b>'+esc(x.name)+'</b>'+(x.id===S.d.cur?' <span class="badge b-ok">目前</span>':'')+'<div class="note" style="margin:0">'+esc(fuelName(x.fuel))/* // FIX: XSS */+(x.plate?' · '+esc(x.plate):'')+' · '+recs(x.id).length+' 筆紀錄</div></span><button class="s" data-act="carEdit" data-id="'+esc(x.id)+'">編輯</button></div>').join(''):'<div class="empty">尚未建立車輛</div>')+
    '<button class="btn ghost" data-act="carNew">＋ 新增車輛</button></div>';
   if(c){
@@ -486,6 +487,8 @@ function openSheet(title,body,{onSave,left='取消',right='儲存'}={}){$('#shee
 function closeSheet(){$('#ov').classList.remove('open');$('#sheet').innerHTML='';F=null;document.body.style.overflow=''}
 function modal(title,msg,okText,onOk,danger){$('#modal').innerHTML='<h3>'+title+'</h3><p>'+msg+'</p><div class="acts"><button class="btn ghost" data-act="mClose" style="margin:0">取消</button><button class="btn '+(danger?'danger':'pri')+'" data-act="mOk" style="margin:0">'+okText+'</button></div>';$('#mov').classList.add('open');mOk=onOk}
 let mOk=null;function closeModal(){$('#mov').classList.remove('open');mOk=null}
+const FORM_URL='';// TODO: 貼上 Google 表單連結後，設定頁就會出現「許願／建議」按鈕
+function myCode(){try{let c=localStorage.getItem('moto_code');if(!c){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let x='';const r=new Uint8Array(4);(window.crypto||{}).getRandomValues?crypto.getRandomValues(r):r.forEach((_,i)=>r[i]=Math.random()*256);for(const b of r)x+=A[b%A.length];c='M-'+x;localStorage.setItem('moto_code',c)}return c}catch(e){return 'M-----'}}
 function gcEv(path,title){try{if(window.goatcounter&&goatcounter.count)goatcounter.count({path:path,title:title,event:true})}catch(e){}}
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',1800)}
 
@@ -596,6 +599,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');
   case'export':doExport();break;
   case'import':doImport();break;
   case'impRun':impRun(t.dataset.k);break;
+  case'copyCode':{const c=myCode();navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(c).then(()=>toast('已複製 '+c),()=>toast('請長按代碼複製')):toast('請長按代碼複製');break}
   case'copyExp':{const ta=$('#expTa');navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(ta.value).then(()=>toast('已複製'),()=>{ta.select();toast('請長按選取後複製')}):(ta.select(),toast('請長按選取後複製'));break}
   case'dlExp':dlExport();break;
   case'autoPrice':delete S.d.prices.manual;save();fetchPrices(true);break;

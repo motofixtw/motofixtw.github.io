@@ -486,6 +486,7 @@ function openSheet(title,body,{onSave,left='取消',right='儲存'}={}){$('#shee
 function closeSheet(){$('#ov').classList.remove('open');$('#sheet').innerHTML='';F=null;document.body.style.overflow=''}
 function modal(title,msg,okText,onOk,danger){$('#modal').innerHTML='<h3>'+title+'</h3><p>'+msg+'</p><div class="acts"><button class="btn ghost" data-act="mClose" style="margin:0">取消</button><button class="btn '+(danger?'danger':'pri')+'" data-act="mOk" style="margin:0">'+okText+'</button></div>';$('#mov').classList.add('open');mOk=onOk}
 let mOk=null;function closeModal(){$('#mov').classList.remove('open');mOk=null}
+function gcEv(path,title){try{if(window.goatcounter&&goatcounter.count)goatcounter.count({path:path,title:title,event:true})}catch(e){}}
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',1800)}
 
 function openPicker(){if(!car()){toast('請先建立車輛');return}
@@ -554,7 +555,7 @@ function saveRec(){const r=readRec();const e=$('#f_err');
   if(r.type==='maint'&&!r.parts.length&&!r.title){e.textContent='請勾選項目或填標題';return}
   if(r.type==='maint'&&!r.title)r.title='保養';// FIX: 原本 readRec 先補「保養」導致這條驗證永遠不會觸發
   if(r.amount==null)r.amount=0;r.ts=r.ts||Date.now();
-  const i=S.d.records.findIndex(x=>x.id===r.id);if(i>=0)S.d.records[i]=r;else S.d.records.push(r);
+  const i=S.d.records.findIndex(x=>x.id===r.id);if(i>=0)S.d.records[i]=r;else{S.d.records.push(r);gcEv('rec-'+r.type,{fuel:'新增加油',maint:'新增保養',fee:'新增費用'}[r.type]||'新增紀錄')}
   save();closeSheet();toast('已儲存');render()}
 
 /* ---------- 事件 ---------- */
@@ -580,7 +581,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');
   case'due':{const k=t.dataset.k,n=k==='ins'?'強制險到期日':'排氣定檢日期';openSheet(n,'<div class="card"><label class="fld"><span>日期</span><input id="f_set" type="date" value="'+esc(c.due[k]||'')+'"></label><div class="note">'+(k==='chk'?'燃油機車出廠滿 5 年起，每年要做一次排氣定檢，在行照原發照月份前後 1 個月內，到環保局認可的定檢站受檢。沒收到通知也要驗，逾期罰 500 元；電動機車不用驗。來源：環境部公告。':'到期日看保險卡或保單。')+'</div></div><button class="btn pri" data-act="sheetSave">儲存</button><button class="btn ghost" data-act="dueClear" data-k="'+k+'">清除</button>',{onSave:()=>{c.due[k]=$('#f_set').value||'';save();closeSheet();render()}});break}
   case'dueClear':c.due[t.dataset.k]='';save();closeSheet();render();break;
   case'carCreate':case'carSaveNew':{const name=$('#f_cname').value.trim();if(!name){$('#f_cerr').textContent='請填車名';return}
-    const nc=newCar({name,fuel:$('#f_cfuel').value,startOdo:num($('#f_codo').value)||0,plate:$('#f_cplate').value.trim()});S.d.cars.push(nc);S.d.cur=nc.id;save();if(a==='carSaveNew')closeSheet();toast('已建立 '+name);render();break}
+    const nc=newCar({name,fuel:$('#f_cfuel').value,startOdo:num($('#f_codo').value)||0,plate:$('#f_cplate').value.trim()});S.d.cars.push(nc);S.d.cur=nc.id;gcEv('car-create','建立車輛');save();if(a==='carSaveNew')closeSheet();toast('已建立 '+name);render();break}
   case'carNew':openSheet('新增車輛','<div class="card">'+carFields({})+'</div><button class="btn pri" data-act="carSaveNew">建立</button>');break;
   case'carEdit':{const x=S.d.cars.find(y=>y.id===t.dataset.id);if(!x)break;openSheet('編輯車輛','<div class="card">'+carFields(x)+'</div><button class="btn pri" data-act="sheetSave">儲存</button><button class="btn danger" data-act="carDel" data-id="'+esc(x.id)+'">刪除這台車</button>',{onSave:()=>{const name=$('#f_cname').value.trim();if(!name){$('#f_cerr').textContent='請填車名';return}x.name=name;x.fuel=$('#f_cfuel').value;x.startOdo=num($('#f_codo').value)||0;x.plate=$('#f_cplate').value.trim();save();closeSheet();render()}});break}
   case'carDel':{const id=t.dataset.id,x=S.d.cars.find(y=>y.id===id),n=recs(id).length;modal('刪除「'+esc(x.name)+'」？','這台車的 '+n+' 筆紀錄也會一起刪除，無法復原。建議先匯出備份。','刪除',()=>{markPending([id].concat(recs(id).map(r=>r.id)));/* // FIX: 記住刪除 */S.d.cars=S.d.cars.filter(y=>y.id!==id);S.d.records=S.d.records.filter(r=>r.carId!==id);fixCur();save();closeSheet();toast('已刪除');render()},true);break}
@@ -683,5 +684,6 @@ initStore().then(()=>fetchPrices()).catch(e=>{S.ready=true;S.err='初始化失�
 (async()=>{try{if(window.claude&&claude.use)DL=await claude.use('downloads')}catch(e){DL=null}})();
 }
 </script>
+<script data-goatcounter="https://motofixtw.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>

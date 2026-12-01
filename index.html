@@ -51,6 +51,7 @@ main{padding:14px 14px 110px;max-width:720px;margin:0 auto}
 .pill.on{background:var(--sel);color:var(--pri);border-color:var(--selLine);font-weight:700}
 .pill .n{font-family:"JetBrains Mono",monospace;font-size:calc(13px*var(--fs));color:var(--sub)}
 .pill.on .n{color:var(--pri)}
+.duex .row{cursor:pointer}.duex .row .go{border:1px solid var(--line);background:var(--card);border-radius:999px;min-height:44px;padding:0 14px;color:var(--pri);font-weight:700;white-space:nowrap}.duex .addl{width:100%;min-height:44px;border:1px dashed var(--selLine);background:none;border-radius:12px;color:var(--pri);font-weight:700;margin-top:8px}
 .duegrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:12px}
 .due{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;text-align:left;min-height:64px}
 .due .t{font-size:calc(13px*var(--fs));color:var(--sub)}
@@ -226,7 +227,7 @@ const md=s=>{const[,m,d]=s.split('-');return Number(m)+'/'+Number(d)};
 const num=v=>{if(v===''||v==null)return null;const n=Number(v);return isFinite(n)?n:null};
 
 function blank(){return{v:3,cars:[],cur:null,prices:{p92:31.2,p95:32.7,p98:34.7,pD:29.9,date:'2026-11-30',src:'台灣中油公告參考零售價（11/30–12/6 週，沒有調整）'},records:[]}}
-function newCar(o){return{id:uid(),name:o.name,plate:o.plate||'',fuel:o.fuel||'95',startOdo:o.startOdo||0,odoSet:null,due:{ins:'',chk:''},items:DEF_ITEMS.map(([n,k,m,on])=>({id:uid(),name:n,km:k,months:m,on:!!on}))}}
+function newCar(o){return{id:uid(),name:o.name,plate:o.plate||'',fuel:o.fuel||'95',startOdo:o.startOdo||0,odoSet:null,due:{ins:'',chk:''},dues:[],items:DEF_ITEMS.map(([n,k,m,on])=>({id:uid(),name:n,km:k,months:m,on:!!on}))}}
 
 const S={d:blank(),mode:'memory',ready:false,view:'home',filter:'all',q:'',year:null,showAllMaint:false,warn:'',err:'',db:null,uid:null,saved:{}};
 
@@ -290,6 +291,7 @@ function normCar(c){const b=newCar({name:''});c=c&&typeof c==='object'?c:{};
   return Object.assign({},c,{id:String(c.id||uid()),name:String(c.name||'未命名的車').slice(0,20),plate:String(c.plate||'').slice(0,12),fuel:FUELS.some(f=>f[0]===c.fuel)?c.fuel:'95',startOdo:Math.max(0,num(c.startOdo)||0),
     odoSet:c.odoSet&&num(c.odoSet.odo)>=0?{odo:num(c.odoSet.odo),date:ISO.test(c.odoSet.date||'')?c.odoSet.date:today()}:null,
     due:{ins:ISO.test(c.due&&c.due.ins||'')?c.due.ins:'',chk:ISO.test(c.due&&c.due.chk||'')?c.due.chk:''},
+    dues:Array.isArray(c.dues)?c.dues.filter(x=>x&&typeof x==='object'&&ISO.test(x.date||'')).slice(0,30).map(x=>({id:String(x.id||uid()),name:String(x.name||'項目').slice(0,16),date:x.date,yearly:!!x.yearly})):[],
     items:Array.isArray(c.items)?c.items.filter(i=>i&&typeof i==='object').map(i=>({id:String(i.id||uid()),name:String(i.name||'項目').slice(0,16),km:Math.max(0,num(i.km)||0),months:Math.max(0,num(i.months)||0),on:!!i.on})):b.items})}// 保留未知欄位
 function normRec(r){const o=Object.assign({},r),has=k=>k in r;o.id=String(r.id);o.carId=String(r.carId);// 只修正已存在的欄位，正常備份匯入後保持一模一樣
   for(const k of['odo','amount','liters','price'])if(has(k))o[k]=num(r[k]);if(o.amount==null)o.amount=0;
@@ -335,6 +337,13 @@ function liveLabel(s){if(s.lv==='none')return'尚無紀錄，記一次保養後�
   return p.join('　或　')+'（上次 '+md(s.last.date)+(s.last.odo!=null?' · '+fmt(s.last.odo)+' km':'')+'）'}
 const LV={over:['b-over','該換了'],soon:['b-soon','快到了'],ok:['b-ok','正常'],none:['b-none','未設定']};
 function daysTo(s){return s?dnum(s)-dnum(today()):null}
+function addYear(s){const[y,m,d]=s.split('-').map(Number);let x=new Date(Date.UTC(y+1,m-1,d));if(x.getUTCMonth()!==m-1)x=new Date(Date.UTC(y+1,m,0));return x.toISOString().slice(0,10)}
+const DUE_PRESETS=['任意險','牌照稅','行照','定檢','輪胎檢查'];
+function duesCard(c){const L=(c.dues||[]).map(x=>({x,d:daysTo(x.date)})).sort((a,b)=>a.d-b.d);
+  return'<div class="card duex"><h2>其他到期</h2>'+(L.length?L.map(({x,d})=>{const cl=d<0?'b-over':d<=30?'b-soon':'b-ok',tx=d<0?'逾期 '+(-d)+' 天':d===0?'今天到期':d+' 天';return'<div class="row" data-act="dueItem" data-id="'+esc(x.id)+'"><span class="mid"><div class="t1">'+esc(x.name)+'</div><div class="note" style="margin:0">'+esc(x.date)+(x.yearly?' · 每年':'')+'</div></span><span class="badge '+cl+'">'+tx+'</span>'+(x.yearly&&d<=60?'<button class="go" data-act="dueRenew" data-id="'+esc(x.id)+'">已續</button>':'')+'</div>'}).join(''):'<div class="empty" style="padding:6px 0">任意險、牌照稅等到期日可記在這裡，快到期會在首頁標出來。</div>')+'<button class="addl" data-act="dueAdd">＋ 新增到期項目</button></div>'}
+function dueSheet(x){const isNew=!x;x=x||{id:uid(),name:'',date:'',yearly:true};
+  const b='<div class="card" style="padding:14px"><label class="fld"><span>項目名稱</span><input id="f_dn" maxlength="16" value="'+esc(x.name)+'" placeholder="例：任意險"></label><div class="chips" style="margin:-4px 0 12px">'+DUE_PRESETS.map(n=>'<button type="button" class="pill" data-act="duePreset" data-n="'+n+'">'+n+'</button>').join('')+'</div><label class="fld"><span>到期日</span><input id="f_dd" type="date" value="'+esc(x.date)+'"></label><label class="chk"><input type="checkbox" id="f_dy"'+(x.yearly?' checked':'')+'><span>每年重複<small>按「已續」會把到期日順延一年</small></span></label></div><div class="err" id="f_err"></div>'+(isNew?'':'<button class="btn danger" data-act="dueDel" data-id="'+esc(x.id)+'" style="margin-bottom:6px">刪除這項</button>');
+  openSheet(isNew?'新增到期項目':'編輯到期項目',b,{onSave:()=>{const n=$('#f_dn').value.trim(),d=$('#f_dd').value,e=$('#f_err');if(!n){e.textContent='請填項目名稱';return}if(!ISO.test(d)||d<'1990'||d>'2100'){e.textContent='請填到期日';return}const c=car();const o={id:x.id,name:n,date:d,yearly:$('#f_dy').checked};c.dues=c.dues||[];const i=c.dues.findIndex(y=>y.id===x.id);if(i>=0)c.dues[i]=o;else c.dues.push(o);save();closeSheet();render()}})}
 function priceOf(f){const p=S.d.prices;return{ '92':p.p92,'95':p.p95,'98':p.p98,'D':p.pD}[f]}
 function fuelName(f){return(FUELS.find(x=>x[0]===f)||[,f])[1]}
 function recTitle(r){if(r.type==='fuel')return fuelName(r.fuel)+' · '+fmt(r.liters,2)+' L';if(r.type==='maint')return r.title||'保養';return(r.title||r.cat)+'　'+r.cat}
@@ -372,6 +381,7 @@ function vHome(c){
   const d1=daysTo(c.due.ins),d2=daysTo(c.due.chk);
   const dv=(d)=>d==null?'<span style="color:var(--sub);font-weight:500">未設定</span>':d<0?'<span style="color:var(--up)" class="num">逾期 '+(-d)+' 天</span>':'<span class="num"'+(d<=30?' style="color:var(--warn)"':'')+'>'+d+' 天</span>';
   h+='<div class="duegrid"><button class="due" data-act="due" data-k="ins"><div class="t">強制險到期</div><div class="v">'+dv(d1)+'</div></button><button class="due" data-act="due" data-k="chk"><div class="t">排氣定檢</div><div class="v">'+dv(d2)+'</div></button></div>';
+  h+=duesCard(c);
   const show=S.showAllMaint?ms:ms.slice(0,4);
   h+='<div class="card"><h2>保養提醒'+(ms.length>4?'<button class="more" data-act="allMaint">'+(S.showAllMaint?'收起':'全部 '+ms.length+' 項')+'</button>':'')+'</h2>'+
    (ms.length?show.map(s=>{const used=s.lv==='none'?0:Math.max(0,Math.min(1,1-s.ratio));return'<div class="mi"><div class="h"><b>'+esc(s.i.name)+'</b><span class="badge '+LV[s.lv][0]+'">'+LV[s.lv][1]+'</span></div>'+(s.lv==='none'?'':'<div class="bar"><i class="'+s.lv+'" style="width:'+(used*100).toFixed(0)+'%"></i></div>')+'<div class="d">'+liveLabel(s)+'</div></div>'}).join(''):'<div class="empty">沒有啟用的保養項目，可到設定新增。</div>')+'</div>';
@@ -587,7 +597,7 @@ function saveRec(){const r=readRec();const e=$('#f_err');
 
 /* ---------- 事件 ---------- */
 document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');
-  if(e.target.id==='ov'){closeSheet();return}if(e.target.id==='mov'){closeModal();return}
+  if(e.target.id==='ov'){return}if(e.target.id==='mov'){closeModal();return}
   if(t&&t.closest('#f_parts')){return}
   if(!t)return;const a=t.dataset.act,c=car();
   if(!S.ready&&!['close','mClose'].includes(a))return;
@@ -606,6 +616,11 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');
   case'allMaint':S.showAllMaint=!S.showAllMaint;render();break;
   case'odo':openSheet('目前里程','<div class="card"><label class="fld"><span>儀表上的總里程（km）</span><input id="f_set" type="number" inputmode="numeric" min="0" value="'+curOdo(c)+'"></label><div class="note">平常不用改：每次記帳填的里程會自動更新這裡。只有好一陣子沒記帳、想看保養還剩多少時才需要。</div><div class="err" id="f_err"></div></div><button class="btn pri" data-act="sheetSave">儲存</button>',{onSave:()=>{const v=num($('#f_set').value);if(v==null||v<0){$('#f_err').textContent='請填正確的里程';return}c.odoSet={odo:v,date:today()};save();closeSheet();render()}});break;
   case'due':{const k=t.dataset.k,n=k==='ins'?'強制險到期日':'排氣定檢日期';openSheet(n,'<div class="card"><label class="fld"><span>日期</span><input id="f_set" type="date" value="'+esc(c.due[k]||'')+'"></label><div class="note">'+(k==='chk'?'燃油機車出廠滿 5 年起，每年要做一次排氣定檢，在行照原發照月份前後 1 個月內，到環保局認可的定檢站受檢。沒收到通知也要驗，逾期罰 500 元；電動機車不用驗。來源：環境部公告。':'到期日看保險卡或保單。')+'</div></div><button class="btn pri" data-act="sheetSave">儲存</button><button class="btn ghost" data-act="dueClear" data-k="'+k+'">清除</button>',{onSave:()=>{c.due[k]=$('#f_set').value||'';save();closeSheet();render()}});break}
+  case'dueAdd':dueSheet();break;
+  case'dueItem':{const x=(c.dues||[]).find(y=>y.id===t.dataset.id);if(x)dueSheet(x);break}
+  case'duePreset':{$('#f_dn').value=t.dataset.n;SHDIRTY=true;break}
+  case'dueRenew':{const x=(c.dues||[]).find(y=>y.id===t.dataset.id);if(!x)break;let n=addYear(x.date);while(n<=today())n=addYear(n);x.date=n;save();render();toast('已順延到 '+n);break}
+  case'dueDel':{const id=t.dataset.id;modal('刪除這個到期項目？','刪除後無法復原。','刪除',()=>{c.dues=(c.dues||[]).filter(y=>y.id!==id);save();closeSheet();render()},true);break}
   case'dueClear':c.due[t.dataset.k]='';save();closeSheet();render();break;
   case'carCreate':case'carSaveNew':{const name=$('#f_cname').value.trim();if(!name){$('#f_cerr').textContent='請填車名';return}
     const nc=newCar({name,fuel:$('#f_cfuel').value,startOdo:num($('#f_codo').value)||0,plate:$('#f_cplate').value.trim()});S.d.cars.push(nc);S.d.cur=nc.id;gcEv('car-create','建立車輛');save();if(a==='carSaveNew')closeSheet();toast('已建立 '+name);render();break}

@@ -487,7 +487,7 @@ function openSheet(title,body,{onSave,left='取消',right='儲存'}={}){$('#shee
 function closeSheet(){$('#ov').classList.remove('open');$('#sheet').innerHTML='';F=null;document.body.style.overflow=''}
 function modal(title,msg,okText,onOk,danger){$('#modal').innerHTML='<h3>'+title+'</h3><p>'+msg+'</p><div class="acts"><button class="btn ghost" data-act="mClose" style="margin:0">取消</button><button class="btn '+(danger?'danger':'pri')+'" data-act="mOk" style="margin:0">'+okText+'</button></div>';$('#mov').classList.add('open');mOk=onOk}
 let mOk=null;function closeModal(){$('#mov').classList.remove('open');mOk=null}
-const FORM_URL='';// TODO: 貼上 Google 表單連結後，設定頁就會出現「許願／建議」按鈕
+const FORM_URL='https://docs.google.com/forms/d/e/1FAIpQLScENYltQD2php8K9c5DP5dmjLFf_rNvbYmsA1AlHKy4kO4d9A/viewform';
 function myCode(){try{let c=localStorage.getItem('moto_code');if(!c){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let x='';const r=new Uint8Array(4);(window.crypto||{}).getRandomValues?crypto.getRandomValues(r):r.forEach((_,i)=>r[i]=Math.random()*256);for(const b of r)x+=A[b%A.length];c='M-'+x;localStorage.setItem('moto_code',c)}return c}catch(e){return 'M-----'}}
 function gcEv(path,title){try{if(window.goatcounter&&goatcounter.count)goatcounter.count({path:path,title:title,event:true})}catch(e){}}
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',1800)}
